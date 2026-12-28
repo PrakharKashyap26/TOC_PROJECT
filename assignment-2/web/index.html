@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Binary String Divisibility Checker Using DFA | BCS503</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <p class="eyebrow">BCS503 &middot; Theory of Computation &middot; Assignment 2</p>
+        <h1>Binary String Divisibility Checker Using DFA</h1>
+        <p class="subtitle">
+          Bangalore Institute of Technology &middot; Dept. of CSE &middot; V Sem CSE 'C' (2026&ndash;27)
+        </p>
+      </div>
+      <div class="team-badge">
+        <span>Team Members</span>
+        <strong>1BI24CS152 &middot; Prajwal M K</strong>
+        <strong>1BI24CS153 &middot; Prakhar Kashyap</strong>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Controls -->
+    <section class="card controls-card" aria-label="DFA Controls">
+      <h2>1. Configure Automaton &amp; Input</h2>
+      <div class="controls-row">
+        <div class="field field-grow">
+          <label for="binaryInput">Binary String (<code>w &isin; {0, 1}*</code>)</label>
+          <input
+            id="binaryInput"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            spellcheck="false"
+            value="1100"
+            placeholder="e.g., 10010"
+          />
+        </div>
+        <div class="field field-divisor">
+          <label for="divisorInput">Divisor (<code>k</code>, 1&ndash;12)</label>
+          <input id="divisorInput" type="number" min="1" max="12" value="3" />
+        </div>
+      </div>
+
+      <div class="presets-row">
+        <span class="presets-label">Quick divisors:</span>
+        <button type="button" class="chip" data-k="2">k = 2</button>
+        <button type="button" class="chip active" data-k="3">k = 3</button>
+        <button type="button" class="chip" data-k="4">k = 4</button>
+        <button type="button" class="chip" data-k="5">k = 5</button>
+        <button type="button" class="chip" data-k="7">k = 7</button>
+        <button type="button" class="chip" data-k="10">k = 10</button>
+      </div>
+
+      <label class="checkbox-row">
+        <input id="allowEmpty" type="checkbox" />
+        <span>
+          Accept empty string (&epsilon;) under pure extended transition
+          <code>&delta;*(q0, &epsilon;) = q0 &isin; F</code>
+        </span>
+      </label>
+
+      <div class="button-row">
+        <button id="checkBtn" type="button" class="btn btn-primary">Check &amp; Trace</button>
+        <button id="stepBtn" type="button" class="btn btn-secondary">Step Forward</button>
+        <button id="playBtn" type="button" class="btn btn-secondary">Auto-Play</button>
+        <button id="resetBtn" type="button" class="btn btn-ghost">Reset</button>
+      </div>
+
+      <p id="errorBanner" class="error-banner" role="alert" hidden></p>
+
+      <div id="verdictCard" class="verdict neutral" aria-live="polite">
+        <div class="verdict-title" id="verdictTitle">Ready to simulate</div>
+        <div class="verdict-detail" id="verdictDetail">
+          Enter a binary string and click Check &amp; Trace to run the explicit DFA transition table.
+        </div>
+      </div>
+
+      <div class="tape-strip" aria-label="Input Tape Preview">
+        <span class="tape-label">Input Tape:</span>
+        <div id="tapeCells" class="tape-cells"></div>
+      </div>
+    </section>
+
+    <!-- Formal Definition -->
+    <section class="card formal-card" aria-label="Formal 5-Tuple Definition">
+      <h2>2. Formal 5-Tuple <code>M<sub>k</sub> = (Q, &Sigma;, &delta;, q0, F)</code></h2>
+      <dl class="tuple-list" id="formalTuple"></dl>
+      <p class="theory-note">
+        <strong>Why no integer conversion shortcut?</strong> Each bit is processed strictly via the
+        explicit state transition table
+        <code>&delta;(q<sub>r</sub>, b) = q<sub>(2r + b) mod k</sub></code> in
+        <strong>O(n)</strong> time and <strong>O(1)</strong> runtime state memory, supporting
+        binary strings of arbitrary length.
+      </p>
+    </section>
+
+    <!-- SVG State Diagram -->
+    <section class="card diagram-card" aria-label="State Transition Diagram">
+      <div class="card-head">
+        <h2>3. State Transition Diagram</h2>
+        <span class="legend">
+          <span class="dot dot-active"></span> Active State &nbsp;
+          <span class="dot dot-accept"></span> Accepting (<code>q0</code>)
+        </span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="dfaSvg" viewBox="0 0 620 400" role="img" aria-label="Interactive DFA state diagram"></svg>
+      </div>
+    </section>
+
+    <!-- Explicit Transition Table -->
+    <section class="card table-card" aria-label="Transition Table">
+      <h2>4. Explicit Transition Table (<code>&delta;</code>)</h2>
+      <div class="table-scroll">
+        <table id="transitionTable" class="data-table">
+          <thead>
+            <tr>
+              <th>State</th>
+              <th>Input <code>0</code></th>
+              <th>Input <code>1</code></th>
+              <th>Role / Meaning</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Step-by-Step Trace -->
+    <section class="card trace-card" aria-label="Execution Trace">
+      <div class="card-head">
+        <h2>5. Step-by-Step Execution Trace</h2>
+        <span id="stepCounter" class="badge">Step 0 / 0</span>
+      </div>
+      <div class="table-scroll">
+        <table id="traceTable" class="data-table">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Current State</th>
+              <th>Symbol Read</th>
+              <th>Transition Rule (<code>&delta;</code>)</th>
+              <th>Next State</th>
+              <th>Remaining Input</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Sample Test Suite -->
+    <section class="card samples-card" aria-label="Sample Test Suite">
+      <div class="card-head">
+        <h2>6. Sample Test Cases (Click Row to Load)</h2>
+        <button id="runSuiteBtn" type="button" class="btn btn-secondary btn-sm">Run Sample Suite</button>
+      </div>
+      <div class="table-scroll">
+        <table id="sampleTable" class="data-table clickable-rows">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Divisor (<code>k</code>)</th>
+              <th>Binary Input</th>
+              <th>Expected</th>
+              <th>DFA Output</th>
+              <th>Final State</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Dept. of CSE, Bangalore Institute of Technology</span>
+      <span>2026&ndash;2027</span>
+      <span>BCS503 &middot; 1BI24CS152 &amp; 1BI24CS153</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
